@@ -555,6 +555,13 @@ async function main () {
   await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "reserva_ac_canchaId" ON "reserva_ac"("canchaId")`)
   await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "reserva_ac_fecha" ON "reserva_ac"("fecha")`)
 
+  // ── AgendaCancha: duración de bloque por cancha (minutos) ──────────────────
+  console.log('[migrate] add_duracion_cancha_ac...')
+  await prisma.$executeRawUnsafe(`
+    ALTER TABLE "cancha_ac"
+      ADD COLUMN IF NOT EXISTS "duracionMin" INTEGER NOT NULL DEFAULT 60
+  `)
+
   console.log('[migrate] ✓ Todas las migraciones aplicadas correctamente.')
 }
 
