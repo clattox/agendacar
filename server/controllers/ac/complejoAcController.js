@@ -2,7 +2,7 @@
 const { PrismaClient } = require('@prisma/client')
 const prisma = new PrismaClient()
 
-const SELECT = { id: true, nombre: true, slug: true, whatsapp: true, logo: true, direccion: true }
+const SELECT = { id: true, nombre: true, slug: true, whatsapp: true, logo: true, direccion: true, datosPago: true }
 const LOGO_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/ // sin SVG a propósito (puede traer scripts)
 const LOGO_MAX = 300000 // caracteres (~220 KB); el panel lo reduce a ≤ 256 px antes de enviarlo
 
@@ -30,7 +30,7 @@ const getComplejo = async (req, res) => {
 const updateComplejo = async (req, res) => {
   try {
     const tenantId = req.usuario.tenantId
-    const { nombre, whatsapp, logo, direccion } = req.body
+    const { nombre, whatsapp, logo, direccion, datosPago } = req.body
     const data = {}
 
     if (nombre !== undefined) {
@@ -44,6 +44,12 @@ const updateComplejo = async (req, res) => {
       const d = direccion === null ? '' : String(direccion).trim()
       if (d.length > 120) return res.status(400).json({ error: 'Dirección demasiado larga (máx. 120)' })
       data.direccion = d || null
+    }
+
+    if (datosPago !== undefined) {
+      const d = datosPago === null ? '' : String(datosPago).trim()
+      if (d.length > 500) return res.status(400).json({ error: 'Los datos de pago son demasiado largos (máx. 500)' })
+      data.datosPago = d || null
     }
 
     if (whatsapp !== undefined) {

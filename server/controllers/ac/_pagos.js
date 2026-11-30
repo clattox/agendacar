@@ -1,0 +1,12 @@
+// controllers/ac/_pagos.js — AgendaCancha: validaciones de montos y método de pago (etapa 1, registro manual)
+const MONTO_MAX = 10000000 // CLP, tope de sanidad
+const METODOS = ['efectivo', 'transferencia', 'otro']
+
+// Entero CLP entre 0 y MONTO_MAX (acepta número o string numérico). Devuelve null si no es válido.
+const montoValido = (v) => {
+  if (v === '' || v === null || typeof v === 'boolean') return null
+  const n = Number(v)
+  return Number.isInteger(n) && n >= 0 && n <= MONTO_MAX ? n : null
+}
+
+module.exports = { MONTO_MAX, METODOS, montoValido }

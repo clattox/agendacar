@@ -27,7 +27,7 @@ const getReportes = async (req, res) => {
     const [reservas, canchas, horarios] = await Promise.all([
       prisma.reservaAc.findMany({
         where: { tenantId, fecha: { gte: ini, lte: fin } },
-        select: { fecha: true, horaInicio: true, horaFin: true, estado: true, canchaId: true }
+        select: { fecha: true, horaInicio: true, horaFin: true, estado: true, canchaId: true, precio: true, montoPagado: true }
       }),
       prisma.canchaAc.findMany({ where: { tenantId }, select: { id: true, nombre: true, deporte: true, activa: true } }),
       prisma.horarioAc.findMany({ where: { tenantId, activo: true } })
@@ -61,6 +61,7 @@ const getReportes = async (req, res) => {
           activa: c.activa,
           reservas: rs.length,
           horas: Math.round((min / 60) * 10) / 10,
+          cobrado: rs.reduce((s, r) => s + r.montoPagado, 0),
           ocupacion: minDisponibles > 0 ? Math.round((min / minDisponibles) * 1000) / 10 : null
         }
       })
@@ -77,8 +78,14 @@ const getReportes = async (req, res) => {
       .map(([hora, reservas]) => ({ hora, reservas }))
       .sort((a, b) => a.hora.localeCompare(b.hora))
 
+    // Dinero (CLP): se calcula sobre reservas vigentes; lo recibido en canceladas se informa aparte
+    const esperado = vigentes.reduce((s, r) => s + r.precio, 0)
+    const cobrado = vigentes.reduce((s, r) => s + r.montoPagado, 0)
+    const enCanceladas = reservas.filter(r => r.estado === 'cancelada').reduce((s, r) => s + r.montoPagado, 0)
+
     res.json({
       desde, hasta,
+      ingresos: { esperado, cobrado, porCobrar: Math.max(0, esperado - cobrado), enCanceladas },
       totales: {
         reservas: vigentes.length,
         horas: Math.round((vigentes.reduce((s, r) => s + minutos(r), 0) / 60) * 10) / 10,

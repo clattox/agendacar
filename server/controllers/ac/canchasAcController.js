@@ -2,6 +2,7 @@
 const { PrismaClient } = require('@prisma/client')
 const prisma = new PrismaClient()
 const { duracionValida } = require('./_tiempo')
+const { montoValido } = require('./_pagos')
 
 const getCanchas = async (req, res) => {
   try {
@@ -18,10 +19,13 @@ const getCanchas = async (req, res) => {
 
 const createCancha = async (req, res) => {
   try {
-    const { nombre, deporte, duracionMin } = req.body
+    const { nombre, deporte, duracionMin, precio } = req.body
     if (!nombre) return res.status(400).json({ error: 'Nombre requerido' })
     if (duracionMin !== undefined && !duracionValida(duracionMin)) {
       return res.status(400).json({ error: 'Duración inválida (30 a 240 min, múltiplos de 15)' })
+    }
+    if (precio !== undefined && montoValido(precio) === null) {
+      return res.status(400).json({ error: 'Tarifa inválida (número entero en CLP, 0 o más)' })
     }
 
     const cancha = await prisma.canchaAc.create({
@@ -29,6 +33,7 @@ const createCancha = async (req, res) => {
         nombre,
         deporte: deporte || 'fútbol',
         ...(duracionMin !== undefined ? { duracionMin } : {}),
+        ...(precio !== undefined ? { precio: montoValido(precio) } : {}),
         tenantId: req.usuario.tenantId
       }
     })
@@ -42,9 +47,12 @@ const createCancha = async (req, res) => {
 const updateCancha = async (req, res) => {
   try {
     const { id } = req.params
-    const { nombre, deporte, activa, duracionMin } = req.body
+    const { nombre, deporte, activa, duracionMin, precio } = req.body
     if (duracionMin !== undefined && !duracionValida(duracionMin)) {
       return res.status(400).json({ error: 'Duración inválida (30 a 240 min, múltiplos de 15)' })
+    }
+    if (precio !== undefined && montoValido(precio) === null) {
+      return res.status(400).json({ error: 'Tarifa inválida (número entero en CLP, 0 o más)' })
     }
 
     const cancha = await prisma.canchaAc.findFirst({
@@ -54,7 +62,7 @@ const updateCancha = async (req, res) => {
 
     const updated = await prisma.canchaAc.update({
       where: { id: parseInt(id) },
-      data: { nombre, deporte, activa, duracionMin }
+      data: { nombre, deporte, activa, duracionMin, precio: precio !== undefined ? montoValido(precio) : undefined }
     })
     res.json(updated)
   } catch (err) {

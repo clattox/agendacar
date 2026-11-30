@@ -629,6 +629,7 @@ model TenantAc {
   whatsapp  String?     // solo dígitos con código de país, ej. 56912345678
   logo      String?     @db.Text // imagen como data URL (png/jpeg/webp), ya reducida
   direccion String?     // ubicación del complejo (texto libre, ej. "Av. Pedro de Valdivia 123, Cañete")
+  datosPago String?     // instrucciones de pago/transferencia que se muestran al cliente (texto libre)
   createdAt DateTime    @default(now())
   usuarios  UsuarioAc[]
   canchas   CanchaAc[]
@@ -659,6 +660,7 @@ model CanchaAc {
   deporte  String      @default("fútbol")
   activa   Boolean     @default(true)
   duracionMin Int      @default(60) // duración de cada bloque reservable, en minutos
+  precio   Int         @default(0)  // tarifa por bloque en CLP (0 = sin tarifa definida)
   tenantId Int
   tenant   TenantAc    @relation(fields: [tenantId], references: [id])
   reservas ReservaAc[]
@@ -706,6 +708,9 @@ model ReservaAc {
   horaFin    String
   estado     String   @default("confirmada") // confirmada | completada | cancelada
   notas      String?
+  precio     Int      @default(0) // tarifa de la reserva en CLP (copia de la cancha al reservar; editable)
+  montoPagado Int     @default(0) // total recibido hasta ahora en CLP
+  metodoPago String?  // efectivo | transferencia | otro
   canchaId   Int
   cancha     CanchaAc @relation(fields: [canchaId], references: [id])
   tenantId   Int

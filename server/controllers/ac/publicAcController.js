@@ -8,7 +8,7 @@ const getTenant = async (req, res) => {
   try {
     const tenant = await prisma.tenantAc.findUnique({
       where: { slug: req.params.slug },
-      select: { id: true, nombre: true, slug: true, activo: true, whatsapp: true, logo: true, direccion: true }
+      select: { id: true, nombre: true, slug: true, activo: true, whatsapp: true, logo: true, direccion: true, datosPago: true }
     })
     if (!tenant) return res.status(404).json({ error: 'Complejo no encontrado' })
     if (!tenant.activo) return res.status(403).json({ error: 'Complejo no disponible' })
@@ -27,7 +27,7 @@ const getCanchasPublic = async (req, res) => {
 
     const canchas = await prisma.canchaAc.findMany({
       where: { tenantId: tenant.id, activa: true },
-      select: { id: true, nombre: true, deporte: true, duracionMin: true },
+      select: { id: true, nombre: true, deporte: true, duracionMin: true, precio: true },
       orderBy: { nombre: 'asc' }
     })
     res.json(canchas)
@@ -153,6 +153,7 @@ const createReservaPublic = async (req, res) => {
         horaInicio,
         horaFin,
         notas: notas || null,
+        precio: cancha.precio || 0, // se copia la tarifa vigente: cambios futuros no alteran esta reserva
         canchaId: parseInt(canchaId),
         tenantId: tenant.id
       },

@@ -568,6 +568,14 @@ async function main () {
   await prisma.$executeRawUnsafe(`ALTER TABLE "tenant_ac" ADD COLUMN IF NOT EXISTS "logo" TEXT`)
   await prisma.$executeRawUnsafe(`ALTER TABLE "tenant_ac" ADD COLUMN IF NOT EXISTS "direccion" TEXT`)
 
+  // ── AgendaCancha: control de pagos (etapa 1, manual) ───────────────────────
+  console.log('[migrate] add_pagos_ac...')
+  await prisma.$executeRawUnsafe(`ALTER TABLE "cancha_ac" ADD COLUMN IF NOT EXISTS "precio" INTEGER NOT NULL DEFAULT 0`)
+  await prisma.$executeRawUnsafe(`ALTER TABLE "tenant_ac" ADD COLUMN IF NOT EXISTS "datosPago" TEXT`)
+  await prisma.$executeRawUnsafe(`ALTER TABLE "reserva_ac" ADD COLUMN IF NOT EXISTS "precio" INTEGER NOT NULL DEFAULT 0`)
+  await prisma.$executeRawUnsafe(`ALTER TABLE "reserva_ac" ADD COLUMN IF NOT EXISTS "montoPagado" INTEGER NOT NULL DEFAULT 0`)
+  await prisma.$executeRawUnsafe(`ALTER TABLE "reserva_ac" ADD COLUMN IF NOT EXISTS "metodoPago" TEXT`)
+
   console.log('[migrate] ✓ Todas las migraciones aplicadas correctamente.')
 }
 
