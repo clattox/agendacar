@@ -205,7 +205,7 @@ export default function Landing() {
             </p>
           </FadeIn>
 
-          <div className="mt-10 grid gap-5 sm:grid-cols-2">
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
 
             {/* Card — Agenda */}
             <FadeIn delay={80}>
@@ -294,6 +294,64 @@ export default function Landing() {
                     ))}
                   </div>
                 </div>
+              </div>
+            </FadeIn>
+
+            {/* Card — AgendaCancha (producto hermano, vive en canchas.agendacar.cl) */}
+            <FadeIn delay={240} className="sm:col-span-2 sm:mx-auto sm:w-full sm:max-w-[calc(50%-0.625rem)] lg:col-span-1 lg:max-w-none">
+              <div className="flex h-full flex-col rounded-2xl border border-emerald-400/30 bg-emerald-400/[0.04] p-6">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-400/15">
+                    <svg className="h-5 w-5 text-emerald-400" fill="none" viewBox="0 0 32 22" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="1.5" y="1.5" width="29" height="19" rx="3" />
+                      <line x1="16" y1="1.5" x2="16" y2="20.5" />
+                      <circle cx="16" cy="11" r="4" />
+                      <path d="M1.5 7h4v8h-4M30.5 7h-4v8h4" />
+                    </svg>
+                  </div>
+                  <h3 className="text-base font-bold">AgendaCancha</h3>
+                  <span className="ml-auto shrink-0 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-300">
+                    Nuevo
+                  </span>
+                </div>
+                <p className="mt-3 text-sm leading-relaxed text-white/55">
+                  Reservas online para complejos de canchas de fútbol, futbolito y pádel. Calendario por cancha, bloqueos, tarifas, registro de pagos y aviso por correo en cada reserva.
+                </p>
+                {/* Mini screenshot — canchas */}
+                <div className="mt-5 flex-1 overflow-hidden rounded-xl border border-white/10 bg-[#0f1115] p-3 text-[11px]">
+                  <div className="mb-2 flex items-center justify-between text-white/40">
+                    <span className="font-semibold text-white/70">Calendario de reservas</span>
+                    <span>Hoy</span>
+                  </div>
+                  <div className="mb-1.5 grid grid-cols-[2.5rem_1fr_1fr] gap-1.5 text-white/40">
+                    <span />
+                    <span className="font-semibold text-white/60">Cancha 1</span>
+                    <span className="font-semibold text-white/60">Cancha 2</span>
+                  </div>
+                  {[
+                    { hora: '18:00', a: { t: 'Johanna R.', c: 'bg-emerald-500/20 border-emerald-500/30 text-emerald-300' }, b: null },
+                    { hora: '19:00', a: { t: 'Dep. Cañete', c: 'bg-emerald-500/20 border-emerald-500/30 text-emerald-300' }, b: { t: 'Bloqueado', c: 'bg-red-500/15 border-red-500/30 text-red-300' } },
+                    { hora: '20:00', a: null, b: { t: 'Los Pumas', c: 'bg-emerald-500/20 border-emerald-500/30 text-emerald-300' } },
+                  ].map(r => (
+                    <div key={r.hora} className="mb-1.5 grid grid-cols-[2.5rem_1fr_1fr] items-center gap-1.5">
+                      <span className="text-white/35">{r.hora}</span>
+                      {[r.a, r.b].map((c, i) => (
+                        c
+                          ? <div key={i} className={`truncate rounded-md border px-2 py-1 font-medium ${c.c}`}>{c.t}</div>
+                          : <div key={i} className="h-[26px] rounded-md border border-dashed border-white/10" />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+                <a
+                  href="https://canchas.agendacar.cl/admin/login"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-300 transition-colors hover:text-emerald-200"
+                >
+                  Ir a AgendaCancha
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </a>
               </div>
             </FadeIn>
 
