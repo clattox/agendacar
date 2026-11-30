@@ -3,6 +3,7 @@ const { PrismaClient } = require('@prisma/client')
 const prisma = new PrismaClient()
 const { HORA_RE, toMin, toHHMM, conflictoEnBloque, rangoDia } = require('./_tiempo')
 const { METODOS, montoValido, precioEfectivo } = require('./_pagos')
+const { notificarReserva } = require('./_email')
 
 const FECHA_RE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -139,6 +140,7 @@ const createReserva = async (req, res) => {
     })
 
     res.status(201).json(reserva)
+    notificarReserva(reserva, { origen: 'admin' }) // solo confirma al cliente si hay correo
   } catch (err) {
     console.error('[AC reservas/create]', err)
     res.status(500).json({ error: 'Error interno' })

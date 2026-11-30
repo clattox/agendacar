@@ -2,6 +2,7 @@
 const { PrismaClient } = require('@prisma/client')
 const prisma = new PrismaClient()
 const { HORA_RE, toMin, toHHMM, conflictoEnBloque, rangoDia } = require('./_tiempo')
+const { notificarReserva } = require('./_email')
 
 // GET /api/ac/public/:slug
 const getTenant = async (req, res) => {
@@ -161,6 +162,7 @@ const createReservaPublic = async (req, res) => {
     })
 
     res.status(201).json(reserva)
+    notificarReserva(reserva, { origen: 'portal' }) // sin await: el correo no demora ni rompe la reserva
   } catch (err) {
     console.error('[AC public/reservar]', err)
     res.status(500).json({ error: 'Error interno' })
