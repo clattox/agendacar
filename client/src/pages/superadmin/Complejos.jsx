@@ -1,14 +1,27 @@
 import { useEffect, useState } from 'react'
-import { Building2, CheckCircle2, ExternalLink, Eye, EyeOff, Plus, PowerOff, Power, RotateCcw, Users, X } from 'lucide-react'
+import { Building2, CalendarClock, CheckCircle2, ExternalLink, Eye, EyeOff, MapPin, Pencil, Plus, PowerOff, Power, RotateCcw, Users, X } from 'lucide-react'
 import SuperadminLayout from '../../components/superadmin/SuperadminLayout'
-import { getComplejos, createComplejo, toggleComplejo, resetPasswordComplejo } from '../../services/superadminService'
+import { getComplejos, createComplejo, toggleComplejo, resetPasswordComplejo, actualizarVencimientoComplejo, editarComplejo } from '../../services/superadminService'
 import { getApiErrorMessage } from '../../lib/errors'
 import { Button, Input } from '../../components/ui'
 
 // Portal público de AgendaCancha (mientras se valida el producto)
 const PORTAL = 'https://canchas.agendacar.cl'
 
-const EMPTY_FORM = { nombre: '', slug: '', adminNombre: '', adminEmail: '', adminPassword: '' }
+const EMPTY_FORM = { nombre: '', slug: '', adminNombre: '', adminEmail: '', adminPassword: '', vencimiento: '' }
+
+// Misma lógica de avisos que en los talleres: vencido / vence en ≤ 7 días / con fecha
+const vencimientoLabel = (venc) => {
+  if (!venc) return null
+  const hoy = new Date()
+  hoy.setHours(0, 0, 0, 0)
+  const fecha = new Date(venc)
+  const diff = Math.ceil((fecha - hoy) / (1000 * 60 * 60 * 24))
+  const str = fecha.toLocaleDateString('es-CL', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+  if (diff < 0) return { color: 'text-red-600 bg-red-50', label: `Vencido (${str})` }
+  if (diff <= 7) return { color: 'text-orange-600 bg-orange-50', label: `Vence en ${diff}d (${str})` }
+  return { color: 'text-ink-muted bg-graphite-100', label: str }
+}
 
 // "Complejo Los Álamos" → "complejo-los-alamos"
 const slugSugerido = (nombre) =>
@@ -28,6 +41,15 @@ export default function SuperadminComplejos() {
 
   const [toggling, setToggling] = useState(null)
   const [confirmDesactivar, setConfirmDesactivar] = useState(null)
+
+  const [editandoVenc, setEditandoVenc] = useState(null) // id del complejo cuya fecha se edita
+  const [vencInput, setVencInput] = useState('')
+  const [guardandoVenc, setGuardandoVenc] = useState(false)
+
+  const [editando, setEditando] = useState(null) // complejo en edición
+  const [editForm, setEditForm] = useState({})
+  const [editError, setEditError] = useState('')
+  const [guardandoEdit, setGuardandoEdit] = useState(false)
 
   const [resetId, setResetId] = useState(null)
   const [resetPass, setResetPass] = useState('')
@@ -96,6 +118,50 @@ export default function SuperadminComplejos() {
     }
   }
 
+  const iniciarEditVenc = (c) => {
+    setEditandoVenc(c.id)
+    setVencInput(c.vencimiento ? c.vencimiento.split('T')[0] : '')
+  }
+
+  const guardarVenc = async (id, valorOverride) => {
+    if (guardandoVenc) return
+    setGuardandoVenc(true)
+    setError('')
+    const valor = valorOverride !== undefined ? valorOverride : vencInput
+    try {
+      const r = await actualizarVencimientoComplejo(id, valor || null)
+      setComplejos(prev => prev.map(x => (x.id === id ? { ...x, vencimiento: r.vencimiento } : x)))
+      setEditandoVenc(null)
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'No pudimos actualizar el vencimiento.'))
+    } finally {
+      setGuardandoVenc(false)
+    }
+  }
+
+  const abrirEditar = (c) => {
+    setShowForm(false)
+    setEditando(c)
+    setEditForm({ nombre: c.nombre || '', slug: c.slug || '', direccion: c.direccion || '', whatsapp: c.whatsapp ? `+${c.whatsapp}` : '', adminEmail: c.adminEmail || '' })
+    setEditError('')
+  }
+
+  const handleEditar = async (e) => {
+    e.preventDefault()
+    if (guardandoEdit) return
+    setGuardandoEdit(true)
+    setEditError('')
+    try {
+      const u = await editarComplejo(editando.id, editForm)
+      setComplejos(prev => prev.map(x => (x.id === u.id ? { ...x, ...u } : x)))
+      setEditando(null)
+    } catch (err) {
+      setEditError(getApiErrorMessage(err, 'No pudimos actualizar el complejo.'))
+    } finally {
+      setGuardandoEdit(false)
+    }
+  }
+
   const activos = complejos.filter(c => c.activo).length
   const reservas = complejos.reduce((s, c) => s + (c._count?.reservas || 0), 0)
 
@@ -106,7 +172,7 @@ export default function SuperadminComplejos() {
           <p className="text-xs font-semibold uppercase tracking-widest text-ink-soft">Superadmin · AgendaCancha</p>
           <h1 className="mt-1 text-2xl font-bold text-ink">Complejos registrados</h1>
         </div>
-        <Button leftIcon={Plus} onClick={() => setShowForm(true)} size="sm" className="whitespace-nowrap">
+        <Button leftIcon={Plus} onClick={() => { setEditando(null); setShowForm(true) }} size="sm" className="whitespace-nowrap">
           Nuevo complejo
         </Button>
       </header>
@@ -162,6 +228,11 @@ export default function SuperadminComplejos() {
               />
               <p className="mt-1 text-xs text-ink-soft break-all">{PORTAL.replace('https://', '')}/{form.slug || '…'}</p>
             </div>
+            <div>
+              <label htmlFor="cx-venc" className="block text-xs font-medium text-ink-muted mb-1">Fecha de vencimiento</label>
+              <Input id="cx-venc" type="date" value={form.vencimiento} onChange={e => f('vencimiento', e.target.value)} />
+              <p className="mt-1 text-xs text-ink-soft">Opcional. Sin fecha = suscripción sin restricción.</p>
+            </div>
             <div className="sm:col-span-2 border-t border-line pt-3 mt-1">
               <p className="text-xs font-semibold text-ink-muted mb-1 uppercase tracking-wide">Cuenta administradora del complejo</p>
             </div>
@@ -191,17 +262,63 @@ export default function SuperadminComplejos() {
         </div>
       )}
 
+      {editando && (
+        <div className="mt-6 rounded-xl border border-line bg-surface p-5 shadow-card">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-sm font-semibold text-ink">Editar complejo · {editando.nombre}</h2>
+            <button onClick={() => setEditando(null)} className="text-ink-soft hover:text-ink" aria-label="Cerrar edición">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          {editError && <p role="alert" className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{editError}</p>}
+          <form onSubmit={handleEditar} className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="ed-nombre" className="block text-xs font-medium text-ink-muted mb-1">Nombre del complejo *</label>
+              <Input id="ed-nombre" value={editForm.nombre} onChange={e => setEditForm(p => ({ ...p, nombre: e.target.value }))} maxLength={80} required />
+            </div>
+            <div>
+              <label htmlFor="ed-slug" className="block text-xs font-medium text-ink-muted mb-1">URL del portal *</label>
+              <Input id="ed-slug" value={editForm.slug} onChange={e => setEditForm(p => ({ ...p, slug: e.target.value.toLowerCase() }))} maxLength={40} required />
+              <p className="mt-1 text-xs text-ink-soft break-all">{PORTAL.replace('https://', '')}/{editForm.slug || '…'}</p>
+              {editForm.slug !== editando.slug && (
+                <p role="status" className="mt-1 text-xs text-orange-600">Al cambiar la URL, el enlace anterior dejará de funcionar. Avísale al complejo.</p>
+              )}
+            </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="ed-dir" className="block text-xs font-medium text-ink-muted mb-1">Ubicación</label>
+              <div className="relative">
+                <MapPin className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-soft" />
+                <Input id="ed-dir" value={editForm.direccion} onChange={e => setEditForm(p => ({ ...p, direccion: e.target.value }))} maxLength={120} placeholder="Av. Pedro de Valdivia 123, Cañete" className="pl-9" />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="ed-wa" className="block text-xs font-medium text-ink-muted mb-1">WhatsApp de contacto</label>
+              <Input id="ed-wa" type="tel" value={editForm.whatsapp} onChange={e => setEditForm(p => ({ ...p, whatsapp: e.target.value }))} placeholder="+56 9 1234 5678" />
+            </div>
+            <div>
+              <label htmlFor="ed-ae" className="block text-xs font-medium text-ink-muted mb-1">Email del administrador (para iniciar sesión)</label>
+              <Input id="ed-ae" type="email" value={editForm.adminEmail} onChange={e => setEditForm(p => ({ ...p, adminEmail: e.target.value }))} />
+            </div>
+            <div className="sm:col-span-2 flex justify-end gap-2 mt-1">
+              <Button type="button" variant="secondary" onClick={() => setEditando(null)}>Cancelar</Button>
+              <Button type="submit" loading={guardandoEdit}>Guardar cambios</Button>
+            </div>
+          </form>
+        </div>
+      )}
+
       <div className="mt-6 rounded-xl border border-line bg-surface shadow-card overflow-hidden overflow-x-auto">
         {loading ? (
           <div className="p-6 text-center text-sm text-ink-muted">Cargando…</div>
         ) : complejos.length === 0 ? (
           <div className="p-6 text-center text-sm text-ink-muted">No hay complejos registrados.</div>
         ) : (
-          <table className="w-full text-sm min-w-[640px]">
+          <table className="w-full text-sm min-w-[820px]">
             <thead>
               <tr className="border-b border-line bg-graphite-50 text-left">
                 <th className="px-4 py-3 text-xs font-semibold text-ink-muted uppercase tracking-wide">Complejo</th>
                 <th className="px-4 py-3 text-xs font-semibold text-ink-muted uppercase tracking-wide">Portal</th>
+                <th className="px-4 py-3 text-xs font-semibold text-ink-muted uppercase tracking-wide">Vencimiento</th>
                 <th className="px-4 py-3 text-xs font-semibold text-ink-muted uppercase tracking-wide">Canchas</th>
                 <th className="px-4 py-3 text-xs font-semibold text-ink-muted uppercase tracking-wide">Reservas</th>
                 <th className="px-4 py-3 text-xs font-semibold text-ink-muted uppercase tracking-wide">Estado</th>
@@ -240,6 +357,30 @@ export default function SuperadminComplejos() {
                       <ExternalLink className="h-3 w-3" aria-hidden="true" />
                     </a>
                   </td>
+                  <td className="px-4 py-3">
+                    {editandoVenc === c.id ? (
+                      <div className="flex items-center gap-1.5">
+                        <Input type="date" value={vencInput} onChange={e => setVencInput(e.target.value)} aria-label={`Vencimiento de ${c.nombre}`} className="text-xs py-1 h-7" />
+                        <button onClick={() => guardarVenc(c.id)} disabled={guardandoVenc} className="rounded px-2 py-1 text-xs bg-accent-600 text-white hover:bg-accent-700 disabled:opacity-50">OK</button>
+                        <button onClick={() => guardarVenc(c.id, '')} disabled={guardandoVenc} title="Quitar fecha" className="rounded px-1.5 py-1 text-xs text-red-500 hover:bg-red-50 disabled:opacity-50 whitespace-nowrap">Sin fecha</button>
+                        <button onClick={() => setEditandoVenc(null)} aria-label="Cancelar" className="rounded px-1.5 py-1 text-xs text-ink-soft hover:bg-graphite-100"><X className="h-3 w-3" /></button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1.5">
+                        {c.vencimiento ? (
+                          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${vencimientoLabel(c.vencimiento)?.color}`}>
+                            <CalendarClock className="h-3 w-3" />
+                            {vencimientoLabel(c.vencimiento)?.label}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-ink-soft whitespace-nowrap">Sin fecha</span>
+                        )}
+                        <button onClick={() => iniciarEditVenc(c)} title="Editar vencimiento" aria-label={`Editar vencimiento de ${c.nombre}`} className="text-ink-soft hover:text-ink">
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                      </div>
+                    )}
+                  </td>
                   <td className="px-4 py-3 text-ink-muted">{c._count?.canchas ?? 0}</td>
                   <td className="px-4 py-3 text-ink-muted">{c._count?.reservas ?? 0}</td>
                   <td className="px-4 py-3">
@@ -257,6 +398,9 @@ export default function SuperadminComplejos() {
                       </div>
                     ) : (
                       <div className="flex items-center justify-end gap-1">
+                        <button onClick={() => abrirEditar(c)} title="Editar datos del complejo" aria-label={`Editar ${c.nombre}`} className="rounded-lg p-1.5 text-ink-muted transition-colors hover:bg-graphite-100 hover:text-ink">
+                          <Pencil className="h-4 w-4" />
+                        </button>
                         <button onClick={() => abrirReset(c.id)} title="Resetear contraseña del administrador" aria-label={`Resetear contraseña de ${c.nombre}`} className="rounded-lg p-1.5 text-ink-muted transition-colors hover:bg-graphite-100 hover:text-ink">
                           <RotateCcw className="h-4 w-4" />
                         </button>
@@ -281,7 +425,7 @@ export default function SuperadminComplejos() {
 
       <p className="mt-4 text-xs text-ink-soft">
         Los complejos de AgendaCancha son independientes de los talleres: tienen su propio administrador y sus propios datos.
-        Un complejo inactivo no muestra su portal de reservas, pero conserva sus datos.
+        Un complejo inactivo no muestra su portal de reservas, pero conserva sus datos. El vencimiento es informativo, igual que en los talleres: el complejo ve un aviso en su panel, pero el acceso solo se corta si tú lo desactivas.
       </p>
     </SuperadminLayout>
   )

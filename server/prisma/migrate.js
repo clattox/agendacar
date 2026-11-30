@@ -576,6 +576,7 @@ async function main () {
   await prisma.$executeRawUnsafe(`ALTER TABLE "reserva_ac" ADD COLUMN IF NOT EXISTS "montoPagado" INTEGER NOT NULL DEFAULT 0`)
   await prisma.$executeRawUnsafe(`ALTER TABLE "reserva_ac" ADD COLUMN IF NOT EXISTS "metodoPago" TEXT`)
 
+  await prisma.$executeRawUnsafe(`ALTER TABLE "tenant_ac" ADD COLUMN IF NOT EXISTS "vencimiento" TIMESTAMP(3)`)
   await prisma.$executeRawUnsafe(`ALTER TABLE "reserva_ac" ADD COLUMN IF NOT EXISTS "sinCosto" BOOLEAN NOT NULL DEFAULT false`)
 
   console.log('[migrate] ✓ Todas las migraciones aplicadas correctamente.')

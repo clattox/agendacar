@@ -39,3 +39,9 @@ export const toggleComplejo = (id) =>
 
 export const resetPasswordComplejo = (id, nuevaPassword) =>
   api.post(`/superadmin/complejos/${id}/reset-password`, { nuevaPassword }).then(r => r.data)
+
+export const actualizarVencimientoComplejo = (id, vencimiento) =>
+  api.patch(`/superadmin/complejos/${id}`, { vencimiento }).then(r => r.data)
+
+export const editarComplejo = (id, data) =>
+  api.put(`/superadmin/complejos/${id}`, data).then(r => r.data)

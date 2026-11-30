@@ -15,6 +15,7 @@ router.get('/stats', superadmin, getStats)
 router.get('/complejos', superadmin, ac.getComplejos)
 router.post('/complejos', superadmin, ac.createComplejo)
 router.patch('/complejos/:id', superadmin, ac.toggleComplejo)
+router.put('/complejos/:id', superadmin, ac.updateComplejo)
 router.post('/complejos/:id/reset-password', superadmin, ac.resetPasswordComplejo)
 
 module.exports = router

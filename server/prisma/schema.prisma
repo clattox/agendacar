@@ -629,6 +629,7 @@ model TenantAc {
   whatsapp  String?     // solo dígitos con código de país, ej. 56912345678
   logo      String?     @db.Text // imagen como data URL (png/jpeg/webp), ya reducida
   direccion String?     // ubicación del complejo (texto libre, ej. "Av. Pedro de Valdivia 123, Cañete")
+  vencimiento DateTime? // fin de la suscripción (informativo, como en los talleres); null = sin fecha
   datosPago String?     // instrucciones de pago/transferencia que se muestran al cliente (texto libre)
   createdAt DateTime    @default(now())
   usuarios  UsuarioAc[]

@@ -2,7 +2,7 @@
 const { PrismaClient } = require('@prisma/client')
 const prisma = new PrismaClient()
 
-const SELECT = { id: true, nombre: true, slug: true, whatsapp: true, logo: true, direccion: true, datosPago: true }
+const SELECT = { id: true, nombre: true, slug: true, whatsapp: true, logo: true, direccion: true, datosPago: true, vencimiento: true }
 const LOGO_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/ // sin SVG a propósito (puede traer scripts)
 const LOGO_MAX = 300000 // caracteres (~220 KB); el panel lo reduce a ≤ 256 px antes de enviarlo
 
@@ -86,4 +86,4 @@ const updateComplejo = async (req, res) => {
   }
 }
 
-module.exports = { getComplejo, updateComplejo }
+module.exports = { getComplejo, updateComplejo, normalizarWhatsapp }
