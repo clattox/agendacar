@@ -24,6 +24,7 @@ import Clientes from './pages/admin/Clientes'
 // Páginas superadmin
 import SuperadminLogin from './pages/superadmin/Login'
 import SuperadminDashboard from './pages/superadmin/Dashboard'
+import SuperadminComplejos from './pages/superadmin/Complejos'
 
 // Control de Flota — carga diferida
 const FlotaLayout       = lazy(() => import('./components/flota/FlotaLayout'))
@@ -77,6 +78,7 @@ export default function App() {
         <Route path="/superadmin/login" element={<SuperadminLogin />} />
         <Route path="/superadmin" element={<SuperadminRoute />}>
           <Route index element={<SuperadminDashboard />} />
+          <Route path="complejos" element={<SuperadminComplejos />} />
         </Route>
 
         {/* ——— Portal Conductor (layout propio, sin sidebar admin) ———— */}

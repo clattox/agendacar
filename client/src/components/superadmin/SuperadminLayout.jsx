@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 import { Shield, LogOut, KeyRound, ChevronDown, CheckCircle2 } from 'lucide-react'
 import { clearSession, getUsuario } from '../../lib/auth'
 import { cambiarPassword } from '../../services/authService'
@@ -58,7 +58,7 @@ export default function SuperadminLayout({ children }) {
 
   return (
     <div className="min-h-screen bg-canvas">
-      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-6 py-3">
+      <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line bg-surface px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-md bg-graphite-900 text-white">
             <Shield className="h-4 w-4" aria-hidden="true" />
@@ -71,6 +71,22 @@ export default function SuperadminLayout({ children }) {
           </div>
         </div>
 
+        <nav className="order-last flex w-full items-center gap-1 sm:order-none sm:w-auto" aria-label="Secciones del superadmin">
+          {[['/superadmin', 'Talleres', true], ['/superadmin/complejos', 'Complejos', false]].map(([to, texto, end]) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                `rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors ${
+                  isActive ? 'bg-graphite-100 text-ink' : 'text-ink-soft hover:bg-graphite-100 hover:text-ink'
+                }`}
+            >
+              {texto}
+            </NavLink>
+          ))}
+        </nav>
+
         <div className="flex items-center gap-3">
           {/* Botón email → dropdown cambiar contraseña */}
           <div className="relative" ref={dropdownRef}>
@@ -79,7 +95,7 @@ export default function SuperadminLayout({ children }) {
               className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-ink-muted hover:bg-graphite-100 hover:text-ink transition-colors"
               aria-expanded={open}
             >
-              <span>{usuario.email}</span>
+              <span className="max-w-[150px] truncate sm:max-w-none">{usuario.email}</span>
               <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
             </button>
 

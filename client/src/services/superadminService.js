@@ -26,3 +26,16 @@ export const editarTenant = (id, data) =>
 
 export const resetPasswordTenant = (id, nuevaPassword) =>
   api.post(`/superadmin/tenants/${id}/reset-password`, { nuevaPassword }).then(r => r.data)
+
+// ── AgendaCancha: complejos ────────────────────────────────────────────────
+export const getComplejos = () =>
+  api.get('/superadmin/complejos').then(r => r.data)
+
+export const createComplejo = (data) =>
+  api.post('/superadmin/complejos', data).then(r => r.data)
+
+export const toggleComplejo = (id) =>
+  api.patch(`/superadmin/complejos/${id}`).then(r => r.data)
+
+export const resetPasswordComplejo = (id, nuevaPassword) =>
+  api.post(`/superadmin/complejos/${id}/reset-password`, { nuevaPassword }).then(r => r.data)
