@@ -76,7 +76,7 @@ const updateEstado = async (req, res) => {
 const createReserva = async (req, res) => {
   try {
     const tenantId = req.usuario.tenantId
-    const { nombre, telefono, email, fecha, horaInicio, canchaId, notas, montoPagado, metodoPago } = req.body
+    const { nombre, telefono, email, fecha, horaInicio, canchaId, notas, montoPagado, metodoPago, sinCosto } = req.body
 
     if (!nombre || !telefono || !fecha || !horaInicio || !canchaId) {
       return res.status(400).json({ error: 'Faltan campos requeridos' })
@@ -89,9 +89,10 @@ const createReserva = async (req, res) => {
     }
 
     // Pago inicial opcional (ej. el cliente ya pagó una seña): no puede superar la tarifa de la cancha
+    const gratis = sinCosto === true
     let pagado = 0
     let metodo = null
-    if (montoPagado !== undefined && montoPagado !== '' && montoPagado !== null) {
+    if (!gratis && montoPagado !== undefined && montoPagado !== '' && montoPagado !== null) {
       pagado = montoValido(montoPagado)
       if (pagado === null) return res.status(400).json({ error: 'Monto pagado inválido' })
     }
@@ -127,7 +128,8 @@ const createReserva = async (req, res) => {
         horaInicio,
         horaFin: toHHMM(finMin),
         notas: notas ? String(notas).trim() : null,
-        precio: cancha.precio || 0,
+        precio: gratis ? 0 : (cancha.precio || 0),
+        sinCosto: gratis,
         montoPagado: pagado,
         metodoPago: metodo,
         canchaId: cancha.id,
@@ -143,19 +145,35 @@ const createReserva = async (req, res) => {
   }
 }
 
-// PUT /api/ac/reservas/:id/pago  { montoPagado?, precio?, metodoPago? }
+// PUT /api/ac/reservas/:id/pago  { montoPagado?, precio?, metodoPago?, sinCosto? }
+// sinCosto:true marca la reserva como cortesía (precio y pago quedan en 0); sinCosto:false la devuelve al cobro normal.
 // Registro manual: montoPagado es el TOTAL recibido hasta ahora (no un abono incremental).
 // precio permite ajustar la tarifa de esta reserva (ej. descuento). Se valida contra el resultado final.
 const updatePago = async (req, res) => {
   try {
-    const { montoPagado, precio, metodoPago } = req.body
+    const { montoPagado, precio, metodoPago, sinCosto } = req.body
     const reserva = await prisma.reservaAc.findFirst({
       where: { id: parseInt(req.params.id), tenantId: req.usuario.tenantId }
     })
     if (!reserva) return res.status(404).json({ error: 'Reserva no encontrada' })
 
     const cancha = await prisma.canchaAc.findFirst({ where: { id: reserva.canchaId, tenantId: req.usuario.tenantId } })
-    let nuevoPrecio = precioEfectivo(reserva, cancha)
+    if (sinCosto !== undefined && typeof sinCosto !== 'boolean') return res.status(400).json({ error: 'sinCosto inválido' })
+    const gratis = sinCosto !== undefined ? sinCosto : reserva.sinCosto
+    const incl = { cancha: { select: { id: true, nombre: true, deporte: true, precio: true } } }
+    if (gratis) {
+      if (sinCosto === undefined && (montoValido(montoPagado) > 0 || montoValido(precio) > 0)) {
+        return res.status(400).json({ error: 'La reserva está marcada sin costo: desmárcalo para registrar un pago' })
+      }
+      const u = await prisma.reservaAc.update({
+        where: { id: reserva.id },
+        data: { sinCosto: true, precio: 0, montoPagado: 0, metodoPago: null },
+        include: incl
+      })
+      return res.json(u)
+    }
+
+    let nuevoPrecio = precioEfectivo({ ...reserva, sinCosto: false }, cancha)
     if (precio !== undefined) {
       nuevoPrecio = montoValido(precio)
       if (nuevoPrecio === null) return res.status(400).json({ error: 'Tarifa inválida' })
@@ -180,8 +198,8 @@ const updatePago = async (req, res) => {
 
     const updated = await prisma.reservaAc.update({
       where: { id: reserva.id },
-      data: { precio: nuevoPrecio, montoPagado: nuevoPagado, metodoPago: metodo },
-      include: { cancha: { select: { id: true, nombre: true, deporte: true, precio: true } } }
+      data: { sinCosto: false, precio: nuevoPrecio, montoPagado: nuevoPagado, metodoPago: metodo },
+      include: incl
     })
     res.json(updated)
   } catch (err) {

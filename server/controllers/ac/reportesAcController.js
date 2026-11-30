@@ -28,7 +28,7 @@ const getReportes = async (req, res) => {
     const [reservas, canchas, horarios] = await Promise.all([
       prisma.reservaAc.findMany({
         where: { tenantId, fecha: { gte: ini, lte: fin } },
-        select: { fecha: true, horaInicio: true, horaFin: true, estado: true, canchaId: true, precio: true, montoPagado: true }
+        select: { fecha: true, horaInicio: true, horaFin: true, estado: true, canchaId: true, precio: true, montoPagado: true, sinCosto: true }
       }),
       prisma.canchaAc.findMany({ where: { tenantId }, select: { id: true, nombre: true, deporte: true, activa: true, precio: true } }),
       prisma.horarioAc.findMany({ where: { tenantId, activo: true } })
@@ -90,7 +90,7 @@ const getReportes = async (req, res) => {
 
     res.json({
       desde, hasta,
-      ingresos: { esperado, cobrado, porCobrar: Math.max(0, esperado - cobrado), enCanceladas },
+      ingresos: { esperado, cobrado, porCobrar: Math.max(0, esperado - cobrado), enCanceladas, sinCosto: vigentes.filter(r => r.sinCosto).length },
       totales: {
         reservas: vigentes.length,
         horas: Math.round((vigentes.reduce((s, r) => s + minutos(r), 0) / 60) * 10) / 10,

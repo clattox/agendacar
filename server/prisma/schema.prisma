@@ -711,6 +711,7 @@ model ReservaAc {
   precio     Int      @default(0) // tarifa de la reserva en CLP (copia de la cancha al reservar; editable)
   montoPagado Int     @default(0) // total recibido hasta ahora en CLP
   metodoPago String?  // efectivo | transferencia | otro
+  sinCosto   Boolean  @default(false) // cortesía / préstamo a instituciones: no se cobra
   canchaId   Int
   cancha     CanchaAc @relation(fields: [canchaId], references: [id])
   tenantId   Int
