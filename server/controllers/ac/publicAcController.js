@@ -1,6 +1,7 @@
 // controllers/ac/publicAcController.js — AgendaCancha (rutas públicas sin auth)
 const { PrismaClient } = require('@prisma/client')
 const prisma = new PrismaClient()
+const { HORA_RE, toMin, toHHMM, conflictoEnBloque, rangoDia } = require('./_tiempo')
 
 // GET /api/ac/public/:slug
 const getTenant = async (req, res) => {
@@ -26,7 +27,7 @@ const getCanchasPublic = async (req, res) => {
 
     const canchas = await prisma.canchaAc.findMany({
       where: { tenantId: tenant.id, activa: true },
-      select: { id: true, nombre: true, deporte: true },
+      select: { id: true, nombre: true, deporte: true, duracionMin: true },
       orderBy: { nombre: 'asc' }
     })
     res.json(canchas)
@@ -64,10 +65,7 @@ const getDisponibilidad = async (req, res) => {
     if (!horario) return res.json([]) // Sin horario ese día → sin slots
 
     // Reservas existentes en esa fecha para esa cancha
-    const inicioDia = new Date(fecha)
-    inicioDia.setUTCHours(0, 0, 0, 0)
-    const finDia = new Date(fecha)
-    finDia.setUTCHours(23, 59, 59, 999)
+    const { inicio: inicioDia, fin: finDia } = rangoDia(fecha)
 
     const reservas = await prisma.reservaAc.findMany({
       where: {
@@ -76,7 +74,7 @@ const getDisponibilidad = async (req, res) => {
         fecha: { gte: inicioDia, lte: finDia },
         estado: { not: 'cancelada' }
       },
-      select: { horaInicio: true }
+      select: { horaInicio: true, horaFin: true }
     })
 
     // Verificar bloqueos del día para esta cancha (o para todo el complejo)
@@ -88,26 +86,25 @@ const getDisponibilidad = async (req, res) => {
       }
     })
 
-    // Generar slots de 1 hora
-    const [hIni] = horario.horaInicio.split(':').map(Number)
-    const [hFin] = horario.horaFin.split(':').map(Number)
+    // Generar slots de la duración de la cancha (ej. 60, 90, 120 min)
+    const dur = cancha.duracionMin || 60
+    const ini = toMin(horario.horaInicio)
+    const fin = toMin(horario.horaFin)
     const slots = []
 
-    for (let h = hIni; h < hFin; h++) {
-      const horaInicio = `${String(h).padStart(2, '0')}:00`
-      const horaFin = `${String(h + 1).padStart(2, '0')}:00`
+    for (let t = ini; t + dur <= fin; t += dur) {
+      const sIni = t
+      const sFin = t + dur
 
-      const ocupadoPorReserva = reservas.some(r => r.horaInicio === horaInicio)
+      const ocupadoPorReserva = reservas.some(r => toMin(r.horaInicio) < sFin && toMin(r.horaFin) > sIni)
 
-      // Bloqueo que cubre este slot
+      // Bloqueo que cubre (o toca) este slot
       const bloqueado = bloqueos.some(b => {
         if (!b.horaInicio) return true // bloqueo de día completo
-        const bIni = parseInt(b.horaInicio.split(':')[0])
-        const bFin = parseInt(b.horaFin.split(':')[0])
-        return h >= bIni && h < bFin
+        return toMin(b.horaInicio) < sFin && toMin(b.horaFin || '24:00') > sIni
       })
 
-      slots.push({ horaInicio, horaFin, disponible: !ocupadoPorReserva && !bloqueado })
+      slots.push({ horaInicio: toHHMM(sIni), horaFin: toHHMM(sFin), disponible: !ocupadoPorReserva && !bloqueado })
     }
 
     res.json(slots)
@@ -135,26 +132,17 @@ const createReservaPublic = async (req, res) => {
     })
     if (!cancha) return res.status(404).json({ error: 'Cancha no encontrada' })
 
-    // Hora de fin = hora inicio + 1h
-    const hIni = parseInt(horaInicio.split(':')[0])
-    const horaFin = `${String(hIni + 1).padStart(2, '0')}:00`
+    if (!HORA_RE.test(String(horaInicio))) return res.status(400).json({ error: 'Horario inválido (se espera HH:MM)' })
+    const iniMin = toMin(horaInicio)
+    const finMin = iniMin + (cancha.duracionMin || 60)
+    if (finMin > 24 * 60) return res.status(400).json({ error: 'Horario inválido' })
+    const horaFin = toHHMM(finMin)
 
-    // Verificar conflicto
-    const fechaDate = new Date(fecha)
-    fechaDate.setUTCHours(0, 0, 0, 0)
-    const finDia = new Date(fecha)
-    finDia.setUTCHours(23, 59, 59, 999)
-
-    const conflicto = await prisma.reservaAc.findFirst({
-      where: {
-        tenantId: tenant.id,
-        canchaId: parseInt(canchaId),
-        fecha: { gte: fechaDate, lte: finDia },
-        horaInicio,
-        estado: { not: 'cancelada' }
-      }
-    })
-    if (conflicto) return res.status(409).json({ error: 'Ese horario ya está reservado' })
+    // Verificar conflicto con reservas activas y bloqueos
+    const fechaDate = rangoDia(fecha).inicio
+    const conflicto = await conflictoEnBloque(prisma, { tenantId: tenant.id, canchaId: cancha.id, fecha, iniMin, finMin })
+    if (conflicto === 'reserva') return res.status(409).json({ error: 'Ese horario ya está reservado' })
+    if (conflicto === 'bloqueo') return res.status(409).json({ error: 'Ese horario no está disponible' })
 
     const reserva = await prisma.reservaAc.create({
       data: {

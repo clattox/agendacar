@@ -10,5 +10,8 @@ router.use('/auth', require('./auth'))
 router.use('/canchas', authMiddleware, require('./canchas'))
 router.use('/horarios', authMiddleware, require('./horarios'))
 router.use('/reservas', authMiddleware, require('./reservas'))
+router.use('/bloqueos', authMiddleware, require('./bloqueos'))
+router.use('/clientes', authMiddleware, require('./clientes'))
+router.use('/reportes', authMiddleware, require('./reportes'))
 
 module.exports = router

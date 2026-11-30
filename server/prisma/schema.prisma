@@ -655,6 +655,7 @@ model CanchaAc {
   nombre   String
   deporte  String      @default("fútbol")
   activa   Boolean     @default(true)
+  duracionMin Int      @default(60) // duración de cada bloque reservable, en minutos
   tenantId Int
   tenant   TenantAc    @relation(fields: [tenantId], references: [id])
   reservas ReservaAc[]

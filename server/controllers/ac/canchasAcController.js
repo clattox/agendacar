@@ -1,6 +1,7 @@
 // controllers/ac/canchasAcController.js — AgendaCancha
 const { PrismaClient } = require('@prisma/client')
 const prisma = new PrismaClient()
+const { duracionValida } = require('./_tiempo')
 
 const getCanchas = async (req, res) => {
   try {
@@ -17,11 +18,19 @@ const getCanchas = async (req, res) => {
 
 const createCancha = async (req, res) => {
   try {
-    const { nombre, deporte } = req.body
+    const { nombre, deporte, duracionMin } = req.body
     if (!nombre) return res.status(400).json({ error: 'Nombre requerido' })
+    if (duracionMin !== undefined && !duracionValida(duracionMin)) {
+      return res.status(400).json({ error: 'Duración inválida (30 a 240 min, múltiplos de 15)' })
+    }
 
     const cancha = await prisma.canchaAc.create({
-      data: { nombre, deporte: deporte || 'fútbol', tenantId: req.usuario.tenantId }
+      data: {
+        nombre,
+        deporte: deporte || 'fútbol',
+        ...(duracionMin !== undefined ? { duracionMin } : {}),
+        tenantId: req.usuario.tenantId
+      }
     })
     res.status(201).json(cancha)
   } catch (err) {
@@ -33,7 +42,10 @@ const createCancha = async (req, res) => {
 const updateCancha = async (req, res) => {
   try {
     const { id } = req.params
-    const { nombre, deporte, activa } = req.body
+    const { nombre, deporte, activa, duracionMin } = req.body
+    if (duracionMin !== undefined && !duracionValida(duracionMin)) {
+      return res.status(400).json({ error: 'Duración inválida (30 a 240 min, múltiplos de 15)' })
+    }
 
     const cancha = await prisma.canchaAc.findFirst({
       where: { id: parseInt(id), tenantId: req.usuario.tenantId }
@@ -42,7 +54,7 @@ const updateCancha = async (req, res) => {
 
     const updated = await prisma.canchaAc.update({
       where: { id: parseInt(id) },
-      data: { nombre, deporte, activa }
+      data: { nombre, deporte, activa, duracionMin }
     })
     res.json(updated)
   } catch (err) {
