@@ -208,4 +208,20 @@ const updatePago = async (req, res) => {
   }
 }
 
-module.exports = { getReservas, createReserva, updateEstado, updatePago }
+// DELETE /api/ac/reservas/:id — elimina la reserva de forma definitiva (también su registro de pago).
+// Para el uso normal existe «cancelar», que conserva el historial; esto es para errores o pruebas.
+const deleteReserva = async (req, res) => {
+  try {
+    const reserva = await prisma.reservaAc.findFirst({
+      where: { id: parseInt(req.params.id), tenantId: req.usuario.tenantId }
+    })
+    if (!reserva) return res.status(404).json({ error: 'Reserva no encontrada' })
+    await prisma.reservaAc.delete({ where: { id: reserva.id } })
+    res.json({ ok: true })
+  } catch (err) {
+    console.error('[AC reservas/delete]', err)
+    res.status(500).json({ error: 'Error interno' })
+  }
+}
+
+module.exports = { getReservas, createReserva, updateEstado, updatePago, deleteReserva }
