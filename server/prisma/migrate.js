@@ -566,6 +566,7 @@ async function main () {
   console.log('[migrate] add_perfil_tenant_ac...')
   await prisma.$executeRawUnsafe(`ALTER TABLE "tenant_ac" ADD COLUMN IF NOT EXISTS "whatsapp" TEXT`)
   await prisma.$executeRawUnsafe(`ALTER TABLE "tenant_ac" ADD COLUMN IF NOT EXISTS "logo" TEXT`)
+  await prisma.$executeRawUnsafe(`ALTER TABLE "tenant_ac" ADD COLUMN IF NOT EXISTS "direccion" TEXT`)
 
   console.log('[migrate] ✓ Todas las migraciones aplicadas correctamente.')
 }

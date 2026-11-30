@@ -628,6 +628,7 @@ model TenantAc {
   activo    Boolean     @default(true)
   whatsapp  String?     // solo dígitos con código de país, ej. 56912345678
   logo      String?     @db.Text // imagen como data URL (png/jpeg/webp), ya reducida
+  direccion String?     // ubicación del complejo (texto libre, ej. "Av. Pedro de Valdivia 123, Cañete")
   createdAt DateTime    @default(now())
   usuarios  UsuarioAc[]
   canchas   CanchaAc[]

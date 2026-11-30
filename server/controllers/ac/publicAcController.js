@@ -8,7 +8,7 @@ const getTenant = async (req, res) => {
   try {
     const tenant = await prisma.tenantAc.findUnique({
       where: { slug: req.params.slug },
-      select: { id: true, nombre: true, slug: true, activo: true, whatsapp: true, logo: true }
+      select: { id: true, nombre: true, slug: true, activo: true, whatsapp: true, logo: true, direccion: true }
     })
     if (!tenant) return res.status(404).json({ error: 'Complejo no encontrado' })
     if (!tenant.activo) return res.status(403).json({ error: 'Complejo no disponible' })
