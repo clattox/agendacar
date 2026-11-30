@@ -562,6 +562,11 @@ async function main () {
       ADD COLUMN IF NOT EXISTS "duracionMin" INTEGER NOT NULL DEFAULT 60
   `)
 
+  // ── AgendaCancha: perfil del complejo (WhatsApp de contacto y logo) ─────────
+  console.log('[migrate] add_perfil_tenant_ac...')
+  await prisma.$executeRawUnsafe(`ALTER TABLE "tenant_ac" ADD COLUMN IF NOT EXISTS "whatsapp" TEXT`)
+  await prisma.$executeRawUnsafe(`ALTER TABLE "tenant_ac" ADD COLUMN IF NOT EXISTS "logo" TEXT`)
+
   console.log('[migrate] ✓ Todas las migraciones aplicadas correctamente.')
 }
 

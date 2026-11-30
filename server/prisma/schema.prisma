@@ -626,6 +626,8 @@ model TenantAc {
   nombre    String
   slug      String      @unique
   activo    Boolean     @default(true)
+  whatsapp  String?     // solo dígitos con código de país, ej. 56912345678
+  logo      String?     @db.Text // imagen como data URL (png/jpeg/webp), ya reducida
   createdAt DateTime    @default(now())
   usuarios  UsuarioAc[]
   canchas   CanchaAc[]

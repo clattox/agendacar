@@ -13,5 +13,6 @@ router.use('/reservas', authMiddleware, require('./reservas'))
 router.use('/bloqueos', authMiddleware, require('./bloqueos'))
 router.use('/clientes', authMiddleware, require('./clientes'))
 router.use('/reportes', authMiddleware, require('./reportes'))
+router.use('/complejo', authMiddleware, require('./complejo'))
 
 module.exports = router
