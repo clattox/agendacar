@@ -473,6 +473,88 @@ async function main () {
       ADD COLUMN IF NOT EXISTS "fechaSalida" TIMESTAMPTZ
   `)
 
+  // ── AgendaCancha — tablas con sufijo _ac ────────────────────────────────────
+  console.log('[migrate] agendacancha_tables...')
+
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "tenant_ac" (
+      "id"        SERIAL PRIMARY KEY,
+      "nombre"    TEXT NOT NULL,
+      "slug"      TEXT NOT NULL UNIQUE,
+      "activo"    BOOLEAN NOT NULL DEFAULT true,
+      "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `)
+
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "usuario_ac" (
+      "id"        SERIAL PRIMARY KEY,
+      "email"     TEXT NOT NULL UNIQUE,
+      "password"  TEXT NOT NULL,
+      "nombre"    TEXT NOT NULL,
+      "rol"       TEXT NOT NULL DEFAULT 'admin',
+      "tenantId"  INTEGER NOT NULL REFERENCES "tenant_ac"("id"),
+      "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `)
+  await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "usuario_ac_tenantId" ON "usuario_ac"("tenantId")`)
+
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "cancha_ac" (
+      "id"       SERIAL PRIMARY KEY,
+      "nombre"   TEXT NOT NULL,
+      "deporte"  TEXT NOT NULL DEFAULT 'fútbol',
+      "activa"   BOOLEAN NOT NULL DEFAULT true,
+      "tenantId" INTEGER NOT NULL REFERENCES "tenant_ac"("id")
+    )
+  `)
+  await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "cancha_ac_tenantId" ON "cancha_ac"("tenantId")`)
+
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "horario_ac" (
+      "id"         SERIAL PRIMARY KEY,
+      "diaSemana"  INTEGER NOT NULL,
+      "horaInicio" TEXT NOT NULL,
+      "horaFin"    TEXT NOT NULL,
+      "activo"     BOOLEAN NOT NULL DEFAULT true,
+      "tenantId"   INTEGER NOT NULL REFERENCES "tenant_ac"("id")
+    )
+  `)
+  await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "horario_ac_tenantId" ON "horario_ac"("tenantId")`)
+
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "bloqueo_ac" (
+      "id"         SERIAL PRIMARY KEY,
+      "fecha"      TIMESTAMPTZ NOT NULL,
+      "horaInicio" TEXT,
+      "horaFin"    TEXT,
+      "motivo"     TEXT,
+      "canchaId"   INTEGER REFERENCES "cancha_ac"("id"),
+      "tenantId"   INTEGER NOT NULL REFERENCES "tenant_ac"("id")
+    )
+  `)
+  await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "bloqueo_ac_tenantId" ON "bloqueo_ac"("tenantId")`)
+
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "reserva_ac" (
+      "id"         SERIAL PRIMARY KEY,
+      "nombre"     TEXT NOT NULL,
+      "telefono"   TEXT NOT NULL,
+      "email"      TEXT,
+      "fecha"      TIMESTAMPTZ NOT NULL,
+      "horaInicio" TEXT NOT NULL,
+      "horaFin"    TEXT NOT NULL,
+      "estado"     TEXT NOT NULL DEFAULT 'confirmada',
+      "notas"      TEXT,
+      "canchaId"   INTEGER NOT NULL REFERENCES "cancha_ac"("id"),
+      "tenantId"   INTEGER NOT NULL REFERENCES "tenant_ac"("id"),
+      "createdAt"  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `)
+  await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "reserva_ac_tenantId" ON "reserva_ac"("tenantId")`)
+  await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "reserva_ac_canchaId" ON "reserva_ac"("canchaId")`)
+  await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "reserva_ac_fecha" ON "reserva_ac"("fecha")`)
+
   console.log('[migrate] ✓ Todas las migraciones aplicadas correctamente.')
 }
 

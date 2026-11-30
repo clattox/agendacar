@@ -616,3 +616,100 @@ model NumeroCotizacionLibre {
   @@unique([tenantId, numero])
   @@index([tenantId])
 }
+
+// ═══════════════════════════════════════════════════════════════════
+// AGENDACANCHA — modelos con sufijo Ac para evitar colisión de nombres
+// ═══════════════════════════════════════════════════════════════════
+
+model TenantAc {
+  id        Int         @id @default(autoincrement())
+  nombre    String
+  slug      String      @unique
+  activo    Boolean     @default(true)
+  createdAt DateTime    @default(now())
+  usuarios  UsuarioAc[]
+  canchas   CanchaAc[]
+  horarios  HorarioAc[]
+  bloqueos  BloqueoAc[]
+  reservas  ReservaAc[]
+
+  @@map("tenant_ac")
+}
+
+model UsuarioAc {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  nombre    String
+  rol       String   @default("admin")
+  tenantId  Int
+  tenant    TenantAc @relation(fields: [tenantId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@index([tenantId])
+  @@map("usuario_ac")
+}
+
+model CanchaAc {
+  id       Int         @id @default(autoincrement())
+  nombre   String
+  deporte  String      @default("fútbol")
+  activa   Boolean     @default(true)
+  tenantId Int
+  tenant   TenantAc    @relation(fields: [tenantId], references: [id])
+  reservas ReservaAc[]
+  bloqueos BloqueoAc[]
+
+  @@index([tenantId])
+  @@map("cancha_ac")
+}
+
+model HorarioAc {
+  id         Int      @id @default(autoincrement())
+  diaSemana  Int      // 0=Dom .. 6=Sáb
+  horaInicio String   // "09:00"
+  horaFin    String   // "23:00"
+  activo     Boolean  @default(true)
+  tenantId   Int
+  tenant     TenantAc @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@map("horario_ac")
+}
+
+model BloqueoAc {
+  id         Int       @id @default(autoincrement())
+  fecha      DateTime
+  horaInicio String?
+  horaFin    String?
+  motivo     String?
+  canchaId   Int?
+  cancha     CanchaAc? @relation(fields: [canchaId], references: [id])
+  tenantId   Int
+  tenant     TenantAc  @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@map("bloqueo_ac")
+}
+
+model ReservaAc {
+  id         Int      @id @default(autoincrement())
+  nombre     String
+  telefono   String
+  email      String?
+  fecha      DateTime
+  horaInicio String
+  horaFin    String
+  estado     String   @default("confirmada") // confirmada | completada | cancelada
+  notas      String?
+  canchaId   Int
+  cancha     CanchaAc @relation(fields: [canchaId], references: [id])
+  tenantId   Int
+  tenant     TenantAc @relation(fields: [tenantId], references: [id])
+  createdAt  DateTime @default(now())
+
+  @@index([tenantId])
+  @@index([canchaId])
+  @@index([fecha])
+  @@map("reserva_ac")
+}

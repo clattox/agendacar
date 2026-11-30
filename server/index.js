@@ -12,6 +12,7 @@ const allowedOrigins = [
   'https://agendacar.cl',
   'https://www.agendacar.cl',
   'https://flota.agendacar.cl',
+  'https://canchas.agendacar.cl',
   ...(process.env.CLIENT_URL ? [process.env.CLIENT_URL] : [])
 ]
 
@@ -46,6 +47,9 @@ app.use('/api/recordatorios', require('./routes/recordatorios'))
 app.use('/api/clientes', require('./routes/clientes'))
 app.use('/api/egresos', require('./routes/egresos'))
 app.use('/api/flota', require('./middleware/auth'), require('./routes/flota'))
+
+// AgendaCancha — módulo integrado (tablas con sufijo _ac)
+app.use('/api/ac', require('./routes/ac'))
 
 // Health check
 app.get('/api/health', (req, res) => {
