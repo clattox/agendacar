@@ -2,6 +2,7 @@
 const { PrismaClient } = require('@prisma/client')
 const prisma = new PrismaClient()
 const { toMin, rangoDia } = require('./_tiempo')
+const { precioEfectivo } = require('./_pagos')
 
 const FECHA_RE = /^\d{4}-\d{2}-\d{2}$/
 const MAX_DIAS = 366
@@ -29,7 +30,7 @@ const getReportes = async (req, res) => {
         where: { tenantId, fecha: { gte: ini, lte: fin } },
         select: { fecha: true, horaInicio: true, horaFin: true, estado: true, canchaId: true, precio: true, montoPagado: true }
       }),
-      prisma.canchaAc.findMany({ where: { tenantId }, select: { id: true, nombre: true, deporte: true, activa: true } }),
+      prisma.canchaAc.findMany({ where: { tenantId }, select: { id: true, nombre: true, deporte: true, activa: true, precio: true } }),
       prisma.horarioAc.findMany({ where: { tenantId, activo: true } })
     ])
 
@@ -43,6 +44,10 @@ const getReportes = async (req, res) => {
       d.setUTCDate(d.getUTCDate() + i)
       minDisponibles += minPorDia[d.getUTCDay()]
     }
+
+    // Reservas sin tarifa propia usan la actual de su cancha
+    const tarifaCancha = new Map(canchas.map(c => [c.id, c.precio]))
+    reservas.forEach(r => { r.precio = precioEfectivo(r, { precio: tarifaCancha.get(r.canchaId) }) })
 
     const vigentes = reservas.filter(r => r.estado !== 'cancelada')
     const minutos = (r) => Math.max(0, toMin(r.horaFin) - toMin(r.horaInicio))

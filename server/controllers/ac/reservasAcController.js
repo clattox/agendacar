@@ -2,7 +2,7 @@
 const { PrismaClient } = require('@prisma/client')
 const prisma = new PrismaClient()
 const { HORA_RE, toMin, toHHMM, conflictoEnBloque, rangoDia } = require('./_tiempo')
-const { METODOS, montoValido } = require('./_pagos')
+const { METODOS, montoValido, precioEfectivo } = require('./_pagos')
 
 const FECHA_RE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -36,10 +36,10 @@ const getReservas = async (req, res) => {
 
     const reservas = await prisma.reservaAc.findMany({
       where,
-      include: { cancha: { select: { id: true, nombre: true, deporte: true } } },
+      include: { cancha: { select: { id: true, nombre: true, deporte: true, precio: true } } },
       orderBy: [{ fecha: 'desc' }, { horaInicio: 'asc' }]
     })
-    res.json(reservas)
+    res.json(reservas.map(r => ({ ...r, precio: precioEfectivo(r, r.cancha) })))
   } catch (err) {
     console.error('[AC reservas/get]', err)
     res.status(500).json({ error: 'Error interno' })
@@ -154,7 +154,8 @@ const updatePago = async (req, res) => {
     })
     if (!reserva) return res.status(404).json({ error: 'Reserva no encontrada' })
 
-    let nuevoPrecio = reserva.precio
+    const cancha = await prisma.canchaAc.findFirst({ where: { id: reserva.canchaId, tenantId: req.usuario.tenantId } })
+    let nuevoPrecio = precioEfectivo(reserva, cancha)
     if (precio !== undefined) {
       nuevoPrecio = montoValido(precio)
       if (nuevoPrecio === null) return res.status(400).json({ error: 'Tarifa inválida' })
@@ -180,7 +181,7 @@ const updatePago = async (req, res) => {
     const updated = await prisma.reservaAc.update({
       where: { id: reserva.id },
       data: { precio: nuevoPrecio, montoPagado: nuevoPagado, metodoPago: metodo },
-      include: { cancha: { select: { id: true, nombre: true, deporte: true } } }
+      include: { cancha: { select: { id: true, nombre: true, deporte: true, precio: true } } }
     })
     res.json(updated)
   } catch (err) {

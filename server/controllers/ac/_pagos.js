@@ -9,4 +9,8 @@ const montoValido = (v) => {
   return Number.isInteger(n) && n >= 0 && n <= MONTO_MAX ? n : null
 }
 
-module.exports = { MONTO_MAX, METODOS, montoValido }
+// Tarifa efectiva de una reserva: la propia si tiene (> 0); si no, la actual de su cancha.
+// Cubre reservas creadas antes de definir la tarifa de la cancha.
+const precioEfectivo = (reserva, cancha) => (reserva.precio > 0 ? reserva.precio : (cancha?.precio || 0))
+
+module.exports = { MONTO_MAX, METODOS, montoValido, precioEfectivo }
