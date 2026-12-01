@@ -167,6 +167,14 @@ router.post('/actividad', async (req, res) => {
           odometroAlCargar: odometroActual || null,
         },
       })
+      // Descontar del saldo del cupón electrónico (misma regla que el registro
+      // hecho por el admin en routes/flota/actividades.js): nunca queda bajo 0.
+      if (vehiculo.saldoCupon > 0) {
+        await prisma.flotaVehiculo.update({
+          where: { id: vehiculo.id },
+          data:  { saldoCupon: Math.max(0, vehiculo.saldoCupon - Number(monto)) },
+        })
+      }
     }
 
     if (tipo === 'PEAJE' && monto) {
