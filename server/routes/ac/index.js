@@ -1,6 +1,6 @@
 // routes/ac/index.js — AgendaCancha: router principal
 const router = require('express').Router()
-const authMiddleware = require('../../middleware/auth')
+const authMiddleware = require('../../middleware/authAc')
 
 // Rutas públicas (sin auth)
 router.use('/public', require('./public'))

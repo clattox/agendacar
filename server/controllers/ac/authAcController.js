@@ -21,7 +21,7 @@ const login = async (req, res) => {
     if (!valido) return res.status(401).json({ error: 'Credenciales inválidas' })
 
     const token = jwt.sign(
-      { id: usuario.id, tenantId: usuario.tenantId, rol: usuario.rol },
+      { id: usuario.id, tenantId: usuario.tenantId, rol: usuario.rol, app: 'ac' }, // app:'ac' separa estas sesiones de las de AgendaCar
       process.env.JWT_SECRET,
       { expiresIn: '7d' }
     )

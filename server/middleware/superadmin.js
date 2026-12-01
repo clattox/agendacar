@@ -9,7 +9,7 @@ module.exports = (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET)
-    if (decoded.rol !== 'superadmin') {
+    if (decoded.app === 'ac' || decoded.rol !== 'superadmin') {
       return res.status(403).json({ error: 'Acceso denegado' })
     }
     req.usuario = decoded
