@@ -297,7 +297,7 @@ export default function Landing() {
               </div>
             </FadeIn>
 
-            {/* Card — AgendaCancha (producto hermano, vive en canchas.agendacar.cl) */}
+            {/* Card — Cancha Lista (producto hermano, vive en canchas.agendacar.cl) */}
             <FadeIn delay={240} className="sm:col-span-2 sm:mx-auto sm:w-full sm:max-w-[calc(50%-0.625rem)] lg:col-span-1 lg:max-w-none">
               <div className="flex h-full flex-col rounded-2xl border border-emerald-400/30 bg-emerald-400/[0.04] p-6">
                 <div className="flex items-center gap-3">
@@ -309,7 +309,7 @@ export default function Landing() {
                       <path d="M1.5 7h4v8h-4M30.5 7h-4v8h4" />
                     </svg>
                   </div>
-                  <h3 className="text-base font-bold">AgendaCancha</h3>
+                  <h3 className="text-base font-bold">Cancha Lista</h3>
                   <span className="ml-auto shrink-0 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-300">
                     Nuevo
                   </span>
@@ -344,12 +344,12 @@ export default function Landing() {
                   ))}
                 </div>
                 <a
-                  href="https://canchas.agendacar.cl/admin/login"
+                  href="https://canchas.agendacar.cl"
                   target="_blank"
                   rel="noreferrer"
                   className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-300 transition-colors hover:text-emerald-200"
                 >
-                  Ir a AgendaCancha
+                  Ir a Cancha Lista
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </a>
               </div>

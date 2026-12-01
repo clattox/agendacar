@@ -1,10 +1,10 @@
-// controllers/ac/_email.js — correos de AgendaCancha (Resend, el mismo servicio que usa AgendaCar)
+// controllers/ac/_email.js — correos de Cancha Lista (Resend, el mismo servicio que usa AgendaCar)
 // Nunca debe romper la creación de una reserva: todo error se registra y se ignora.
 const { Resend } = require('resend')
 const { PrismaClient } = require('@prisma/client')
 const prisma = new PrismaClient()
 
-const MAIL_FROM = process.env.MAIL_FROM_AC || 'AgendaCancha <reservas@agendacar.cl>'
+const MAIL_FROM = process.env.MAIL_FROM_AC || 'Cancha Lista <reservas@agendacar.cl>'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 // Los textos vienen de clientes: se escapan antes de entrar al HTML del correo
@@ -12,16 +12,16 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const clp = (n) => '$' + Number(n || 0).toLocaleString('es-CL')
 
 const baseEmail = (contenido) => `<!DOCTYPE html>
-<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>AgendaCancha</title></head>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Cancha Lista</title></head>
 <body style="margin:0;padding:0;background:#f0f4f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#f0f4f0;padding:32px 16px;"><tr><td align="center">
     <table width="100%" style="max-width:520px;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #dde5dd;">
       <tr><td style="background:#14532d;padding:20px 28px;">
-        <span style="color:#ffffff;font-size:16px;font-weight:800;letter-spacing:-0.3px;">Agenda<span style="color:#4ade80;">Cancha</span></span>
+        <span style="color:#ffffff;font-size:16px;font-weight:800;letter-spacing:-0.3px;">Cancha<span style="color:#4ade80;">Lista</span></span>
       </td></tr>
       <tr><td style="padding:28px;">${contenido}</td></tr>
       <tr><td style="background:#f9fafb;border-top:1px solid #e4e4e7;padding:16px 28px;text-align:center;">
-        <p style="margin:0;font-size:11px;color:#9ca3af;">Este correo fue generado automáticamente por AgendaCancha</p>
+        <p style="margin:0;font-size:11px;color:#9ca3af;">Este correo fue generado automáticamente por Cancha Lista</p>
       </td></tr>
     </table>
   </td></tr></table>
@@ -66,7 +66,7 @@ const htmlComplejo = ({ reserva, canchaNombre }) => baseEmail(`
     ${datosReserva(reserva, canchaNombre)}
     ${reserva.notas ? fila('Notas', esc(reserva.notas)) : ''}
   </table>
-  <p style="margin:20px 0 0;font-size:12px;color:#9ca3af;">Reserva #${reserva.id} · Gestiónala desde tu panel de AgendaCancha.</p>`)
+  <p style="margin:20px 0 0;font-size:12px;color:#9ca3af;">Reserva #${reserva.id} · Gestiónala desde tu panel de Cancha Lista.</p>`)
 
 // reserva: registro ReservaAc recién creado (con cancha.nombre). origen: 'portal' avisa también al complejo.
 async function notificarReserva (reserva, { origen = 'portal' } = {}) {

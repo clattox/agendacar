@@ -5,7 +5,7 @@ import { getComplejos, createComplejo, toggleComplejo, resetPasswordComplejo, ac
 import { getApiErrorMessage } from '../../lib/errors'
 import { Button, Input } from '../../components/ui'
 
-// Portal público de AgendaCancha (mientras se valida el producto)
+// Portal público de Cancha Lista (mientras se valida el producto)
 const PORTAL = 'https://canchas.agendacar.cl'
 
 const EMPTY_FORM = { nombre: '', slug: '', adminNombre: '', adminEmail: '', adminPassword: '', vencimiento: '' }
@@ -169,7 +169,7 @@ export default function SuperadminComplejos() {
     <SuperadminLayout>
       <header className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-ink-soft">Superadmin · AgendaCancha</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-ink-soft">Superadmin · Cancha Lista</p>
           <h1 className="mt-1 text-2xl font-bold text-ink">Complejos registrados</h1>
         </div>
         <Button leftIcon={Plus} onClick={() => { setEditando(null); setShowForm(true) }} size="sm" className="whitespace-nowrap">
@@ -424,7 +424,7 @@ export default function SuperadminComplejos() {
       </div>
 
       <p className="mt-4 text-xs text-ink-soft">
-        Los complejos de AgendaCancha son independientes de los talleres: tienen su propio administrador y sus propios datos.
+        Los complejos de Cancha Lista son independientes de los talleres: tienen su propio administrador y sus propios datos.
         Un complejo inactivo no muestra su portal de reservas, pero conserva sus datos. El vencimiento es informativo, igual que en los talleres: el complejo ve un aviso en su panel, pero el acceso solo se corta si tú lo desactivas.
       </p>
     </SuperadminLayout>
