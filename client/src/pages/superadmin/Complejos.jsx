@@ -8,7 +8,16 @@ import { Button, Input } from '../../components/ui'
 // Portal público de Cancha Lista (mientras se valida el producto)
 const PORTAL = 'https://canchas.agendacar.cl'
 
-const EMPTY_FORM = { nombre: '', slug: '', adminNombre: '', adminEmail: '', adminPassword: '', vencimiento: '' }
+// Fecha local (YYYY-MM-DD) dentro de n días. Sin toISOString: en Chile, pasadas las 21:00 daría el día siguiente.
+const enDias = (n) => {
+  const d = new Date()
+  d.setDate(d.getDate() + n)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+const DIAS_PRUEBA = 15
+
+// Un complejo nuevo parte con la prueba de 15 días ya cargada (se puede cambiar o borrar)
+const formVacio = () => ({ nombre: '', slug: '', adminNombre: '', adminEmail: '', adminPassword: '', vencimiento: enDias(DIAS_PRUEBA) })
 
 // Misma lógica de avisos que en los talleres: vencido / vence en ≤ 7 días / con fecha
 const vencimientoLabel = (venc) => {
@@ -33,7 +42,7 @@ export default function SuperadminComplejos() {
   const [error, setError] = useState('')
 
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState(EMPTY_FORM)
+  const [form, setForm] = useState(formVacio)
   const [slugManual, setSlugManual] = useState(false)
   const [formError, setFormError] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -66,7 +75,7 @@ export default function SuperadminComplejos() {
 
   const f = (k, v) => setForm(p => ({ ...p, [k]: v }))
 
-  const cerrarForm = () => { setShowForm(false); setFormError(''); setForm(EMPTY_FORM); setSlugManual(false); setShowPass(false) }
+  const cerrarForm = () => { setShowForm(false); setFormError(''); setForm(formVacio()); setSlugManual(false); setShowPass(false) }
 
   const handleCreate = async (e) => {
     e.preventDefault()
@@ -172,7 +181,7 @@ export default function SuperadminComplejos() {
           <p className="text-xs font-semibold uppercase tracking-widest text-ink-soft">Superadmin · Cancha Lista</p>
           <h1 className="mt-1 text-2xl font-bold text-ink">Complejos registrados</h1>
         </div>
-        <Button leftIcon={Plus} onClick={() => { setEditando(null); setShowForm(true) }} size="sm" className="whitespace-nowrap">
+        <Button leftIcon={Plus} onClick={() => { setEditando(null); setForm(formVacio()); setShowForm(true) }} size="sm" className="whitespace-nowrap">
           Nuevo complejo
         </Button>
       </header>
@@ -231,7 +240,7 @@ export default function SuperadminComplejos() {
             <div>
               <label htmlFor="cx-venc" className="block text-xs font-medium text-ink-muted mb-1">Fecha de vencimiento</label>
               <Input id="cx-venc" type="date" value={form.vencimiento} onChange={e => f('vencimiento', e.target.value)} />
-              <p className="mt-1 text-xs text-ink-soft">Opcional. Sin fecha = suscripción sin restricción.</p>
+              <p className="mt-1 text-xs text-ink-soft">Viene con {DIAS_PRUEBA} días de prueba desde hoy. Cámbiala o bórrala para dejarlo sin fecha.</p>
             </div>
             <div className="sm:col-span-2 border-t border-line pt-3 mt-1">
               <p className="text-xs font-semibold text-ink-muted mb-1 uppercase tracking-wide">Cuenta administradora del complejo</p>

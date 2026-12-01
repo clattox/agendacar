@@ -631,6 +631,7 @@ model TenantAc {
   direccion String?     // ubicación del complejo (texto libre, ej. "Av. Pedro de Valdivia 123, Cañete")
   vencimiento DateTime? // fin de la suscripción (informativo, como en los talleres); null = sin fecha
   datosPago String?     // instrucciones de pago/transferencia que se muestran al cliente (texto libre)
+  emailAvisos String?   // correo que recibe el aviso de cada reserva del portal; null = los correos de los administradores
   createdAt DateTime    @default(now())
   usuarios  UsuarioAc[]
   canchas   CanchaAc[]

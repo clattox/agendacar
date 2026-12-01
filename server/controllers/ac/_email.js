@@ -77,7 +77,7 @@ async function notificarReserva (reserva, { origen = 'portal' } = {}) {
     }
     const tenant = await prisma.tenantAc.findUnique({
       where: { id: reserva.tenantId },
-      select: { nombre: true, direccion: true, whatsapp: true, datosPago: true }
+      select: { nombre: true, direccion: true, whatsapp: true, datosPago: true, emailAvisos: true }
     })
     if (!tenant) return
     const canchaNombre = reserva.cancha?.nombre || 'Cancha'
@@ -96,10 +96,16 @@ async function notificarReserva (reserva, { origen = 'portal' } = {}) {
       }))
     }
 
-    // 2. Aviso al complejo (administradores) cuando la reserva viene del portal público
+    // 2. Aviso al complejo cuando la reserva viene del portal público:
+    //    al correo de avisos si lo configuró; si no, a los correos de sus administradores
     if (origen === 'portal') {
-      const admins = await prisma.usuarioAc.findMany({ where: { tenantId: reserva.tenantId }, select: { email: true } })
-      const to = admins.map(a => a.email).filter(e => EMAIL_RE.test(e || ''))
+      let to = []
+      if (tenant.emailAvisos && EMAIL_RE.test(tenant.emailAvisos)) {
+        to = [tenant.emailAvisos]
+      } else {
+        const admins = await prisma.usuarioAc.findMany({ where: { tenantId: reserva.tenantId }, select: { email: true } })
+        to = admins.map(a => a.email).filter(e => EMAIL_RE.test(e || ''))
+      }
       if (to.length) {
         envios.push(enviar('complejo', {
           to,

@@ -2,7 +2,8 @@
 const { PrismaClient } = require('@prisma/client')
 const prisma = new PrismaClient()
 
-const SELECT = { id: true, nombre: true, slug: true, whatsapp: true, logo: true, direccion: true, datosPago: true, vencimiento: true }
+const SELECT = { id: true, nombre: true, slug: true, whatsapp: true, logo: true, direccion: true, datosPago: true, vencimiento: true, emailAvisos: true }
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const LOGO_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/ // sin SVG a propósito (puede traer scripts)
 const LOGO_MAX = 300000 // caracteres (~220 KB); el panel lo reduce a ≤ 256 px antes de enviarlo
 
@@ -25,12 +26,12 @@ const getComplejo = async (req, res) => {
   }
 }
 
-// PUT /api/ac/complejo  { nombre?, direccion?, whatsapp? ('' o null = quitar), logo? (data URL, '' o null = quitar) }
+// PUT /api/ac/complejo  { nombre?, direccion?, whatsapp? ('' o null = quitar), emailAvisos? ('' o null = usar los correos de los administradores), logo? (data URL, '' o null = quitar) }
 // El slug no se puede cambiar (es la URL pública).
 const updateComplejo = async (req, res) => {
   try {
     const tenantId = req.usuario.tenantId
-    const { nombre, whatsapp, logo, direccion, datosPago } = req.body
+    const { nombre, whatsapp, logo, direccion, datosPago, emailAvisos } = req.body
     const data = {}
 
     if (nombre !== undefined) {
@@ -50,6 +51,12 @@ const updateComplejo = async (req, res) => {
       const d = datosPago === null ? '' : String(datosPago).trim()
       if (d.length > 500) return res.status(400).json({ error: 'Los datos de pago son demasiado largos (máx. 500)' })
       data.datosPago = d || null
+    }
+
+    if (emailAvisos !== undefined) {
+      const e = emailAvisos === null ? '' : String(emailAvisos).trim().toLowerCase()
+      if (e && (e.length > 120 || !EMAIL_RE.test(e))) return res.status(400).json({ error: 'Correo para avisos inválido' })
+      data.emailAvisos = e || null
     }
 
     if (whatsapp !== undefined) {
